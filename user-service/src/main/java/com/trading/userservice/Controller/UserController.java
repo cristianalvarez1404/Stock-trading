@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+
 @RestController
 @RequestMapping("/api/v1/users")
 @Slf4j
@@ -42,4 +44,44 @@ public class UserController {
     ){
         return ResponseEntity.ok(userService.getUserById(userId));
     }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<UserResponse> getUserById(
+            @PathVariable String userId
+    ){
+        return ResponseEntity.ok(userService.getUserById(userId));
+    }
+
+    @PostMapping("/{userId}/funds/add")
+    public ResponseEntity<UserResponse> addFunds(
+            @PathVariable String userId,
+            @RequestParam BigDecimal amount){
+        return ResponseEntity.ok(
+                userService.addFunds(userId, amount)
+        );
+    }
+
+    @PostMapping("/{userId}/funds/deduct")
+    public ResponseEntity<UserResponse> deductFunds(
+            @PathVariable String userId,
+            @RequestParam BigDecimal amount){
+        return ResponseEntity.ok(
+                userService.deductFunds(userId, amount)
+        );
+    }
+
+    @PostMapping("/{userId}/funds/credit")
+    public ResponseEntity<UserResponse> creditFunds(
+            @PathVariable String userId,
+            @RequestParam BigDecimal amount){
+        return ResponseEntity.ok(
+                userService.creditFunds(userId, amount)
+        );
+    }
+
 }
+
+
+
+
+
