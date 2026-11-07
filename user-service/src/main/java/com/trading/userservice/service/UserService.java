@@ -1,7 +1,9 @@
 package com.trading.userservice.service;
 
 import com.trading.userservice.dto.AuthResponse;
+import com.trading.userservice.dto.LoginRequest;
 import com.trading.userservice.dto.RegisterRequest;
+import com.trading.userservice.dto.UserResponse;
 import com.trading.userservice.entity.User;
 import com.trading.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,11 @@ public class UserService {
 
     private static final String USER_REGISTERED_TOPIC = "user.registered";
 
+    /**
+     * Register a new trader
+     * @param request
+     * @return
+     */
     public AuthResponse register(RegisterRequest request) {
         log.info("registering user: {}", request.getEmail());
 
@@ -55,7 +62,102 @@ public class UserService {
 
         kafkaTemplate.send(USER_REGISTERED_TOPIC, savedUser.getId(),userRegisteredEvent);
 
+        String token = generateAccessToken(savedUser.getId(), savedUser.getEmail());
 
+        String refreshToken = generateRefreshToken(savedUser.getId());
+
+        return buildAuthResponse(savedUser, token, refreshToken);
+    }
+
+    /**
+     * Login
+     */
+    public AuthResponse login(LoginRequest request) {
+        log.info("Login attempt: {}", request.getEmail());
+
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found: "+ request.getEmail()));
+
+        if(!passwordEncoder.matches(request.getPassword(), user.getPassword())){
+            throw new RuntimeException("Invalid Credentials");
+        }
+
+        log.info("Login successful: {}", user.getId());
+
+        String token = generateAccessToken(user.getId(), user.getEmail());
+
+        String refreshToken = generateRefreshToken(user.getId());
+
+        return buildAuthResponse(user, token, refreshToken);
+
+    }
+
+    /**
+     * Get User By Id.
+     * Called by other services via Feign(internal)
+     * @param userId
+     * @return
+     */
+    public UserResponse getUserById(String userId){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+
+        return mapToResponse(user);
+    }
+
+    public UserResponse addFunds(String userId, BigDecimal amount){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+
+        user.setWalletBalance(user.getWalletBalance().add(amount));
+        User savedUser = userRepository.save(user);
+
+        log.info("Funds added: {} to user: {}", amount, userId);
+        return mapToResponse(user);
+    }
+
+    public UserResponse deductFunds(String userId, BigDecimal amount){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+
+        if(user.getWalletBalance().compareTo(amount) < 0){
+            throw new RuntimeException("Insufficient wallet Balance");
+        }
+
+        user.setWalletBalance(user.getWalletBalance().subtract(amount));
+        User savedUser = userRepository.save(user);
+
+        log.info("Funds deducted: {} to user: {}", amount, userId);
+        return mapToResponse(user);
+    }
+
+    public UserResponse creditFunds(String userId, BigDecimal amount){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + userId));
+
+        user.setWalletBalance(user.getWalletBalance().add(amount));
+        User savedUser = userRepository.save(user);
+
+        log.info("Funds credited: {} to user: {}", amount, userId);
+        return mapToResponse(user);
+    }
+
+    private AuthResponse buildAuthResponse(User user, String token, String refreshToken){
+
+        AuthResponse response = new AuthResponse();
+    }
+
+    private UserResponse mapToResponse(User user){
+        UserResponse response = new UserResponse();
+        response.setId(user.getId());
+        response.setEmail(user.getEmail());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setWalletBalance(user.getWalletBalance());
+        response.setStatus(user.getStatus());
+        response.setCreatedAt(user.getCreatedAt());
+
+        return response;
     }
 
 }
