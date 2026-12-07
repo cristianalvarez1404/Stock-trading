@@ -105,6 +105,12 @@ public class UserService {
         return mapToResponse(user);
     }
 
+    /**
+     * Add funds to wallet
+     * @param userId
+     * @param amount
+     * @return
+     */
     public UserResponse addFunds(String userId, BigDecimal amount){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + userId));
@@ -116,6 +122,12 @@ public class UserService {
         return mapToResponse(user);
     }
 
+    /**
+     * Deduct funds from wallet - called on BUY Order
+     * @param userId
+     * @param amount
+     * @return
+     */
     public UserResponse deductFunds(String userId, BigDecimal amount){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + userId));
@@ -131,6 +143,12 @@ public class UserService {
         return mapToResponse(user);
     }
 
+    /**
+     * Credits funds to wallet - called on SELL Order
+     * @param userId
+     * @param amount
+     * @return
+     */
     public UserResponse creditFunds(String userId, BigDecimal amount){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + userId));
